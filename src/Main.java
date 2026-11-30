@@ -1,3 +1,4 @@
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.IOException;
@@ -63,19 +64,22 @@ public class Main {
             String record1 = ESPNClient.getTeamRecord(competitor1);
             String record2 = ESPNClient.getTeamRecord(competitor2);
 
+            boolean team1IsHome = competitor1.get("homeAway")
+                    .getAsString().equals("home");
+
+            boolean team2IsHome = competitor2.get("homeAway")
+                    .getAsString().equals("home");
+
             double percentage1 = Predictor.getWinPercentage(record1);
             double percentage2 = Predictor.getWinPercentage(record2);
 
-            String homeTeam = "";
-
-            if (competitor1.get("homeAway").getAsString().equals("home")) {
-                homeTeam = team1;
-            } else {
-                homeTeam = team2;
-            }
+            double adjusted1 = Predictor.getAdjustedPercentage(
+                    record1, team1IsHome);
+            double adjusted2 = Predictor.getAdjustedPercentage(
+                    record2, team2IsHome);
 
             String winner = Predictor.predictWinner(
-                    team1, record1, team2, record2, homeTeam);
+                    team1, adjusted1, team2, adjusted2);
 
             System.out.println("\nTeam Statistics");
             System.out.printf("%s: %s (%.1f%%)%n",
@@ -83,8 +87,13 @@ public class Main {
             System.out.printf("%s: %s (%.1f%%)%n",
                     team2, record2, percentage2 * 100);
 
-            System.out.println("\nHome Team: " + homeTeam);
-            System.out.println("Predicted Winner: " + winner);
+            System.out.println("\nAdjusted Win Percentages");
+            System.out.printf("%s: %.1f%%%n",
+                    team1, adjusted1 * 100);
+            System.out.printf("%s: %.1f%%%n",
+                    team2, adjusted2 * 100);
+
+            System.out.println("\nPredicted Winner: " + winner);
 
         } catch (IOException | InterruptedException e) {
             System.out.println("Could not retrieve games from ESPN.");
@@ -95,3 +104,4 @@ public class Main {
         scanner.close();
     }
 }
+

@@ -24,26 +24,34 @@ public class Predictor {
     }
 
     /**
-     * Predicts the winner using win percentages and home-court advantage.
+     * Adjusts a team's win percentage based on home-court advantage.
+     *
+     * @param record the team's record
+     * @param isHome whether the team is playing at home
+     * @return the adjusted win percentage
+     */
+    public static double getAdjustedPercentage(String record,
+            boolean isHome) {
+        double percentage = getWinPercentage(record);
+
+        if (isHome) {
+            percentage += 0.05;
+        }
+
+        return percentage;
+    }
+
+    /**
+     * Predicts the winner using adjusted win percentages.
      *
      * @param team1 first team's name
-     * @param record1 first team's record
+     * @param percentage1 first team's adjusted percentage
      * @param team2 second team's name
-     * @param record2 second team's record
-     * @param homeTeam name of the home team
+     * @param percentage2 second team's adjusted percentage
      * @return the predicted winner
      */
-    public static String predictWinner(String team1, String record1,
-            String team2, String record2, String homeTeam) {
-
-        double percentage1 = getWinPercentage(record1);
-        double percentage2 = getWinPercentage(record2);
-
-        if (team1.equals(homeTeam)) {
-            percentage1 += 0.05;
-        } else if (team2.equals(homeTeam)) {
-            percentage2 += 0.05;
-        }
+    public static String predictWinner(String team1, double percentage1,
+            String team2, double percentage2) {
 
         if (percentage1 > percentage2) {
             return team1;
