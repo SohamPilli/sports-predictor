@@ -1,4 +1,3 @@
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.IOException;
@@ -23,7 +22,6 @@ public class Main {
 
             if (games.size() == 0) {
                 System.out.println("No NBA games found.");
-                scanner.close();
                 return;
             }
 
@@ -41,7 +39,6 @@ public class Main {
 
             if (selection < 1 || selection > games.size()) {
                 System.out.println("Invalid game selection.");
-                scanner.close();
                 return;
             }
 
@@ -61,9 +58,6 @@ public class Main {
             String team2 = competitor2.getAsJsonObject("team")
                     .get("displayName").getAsString();
 
-            String record1 = ESPNClient.getTeamRecord(competitor1);
-            String record2 = ESPNClient.getTeamRecord(competitor2);
-
             boolean team1IsHome = competitor1.get("homeAway")
                     .getAsString().equals("home");
 
@@ -75,28 +69,29 @@ public class Main {
             String homeTeam = team1IsHome ? team1 : team2;
             String awayTeam = team1IsHome ? team2 : team1;
 
+            String homeOverall = ESPNClient.getTeamRecord(homeCompetitor);
+            String awayOverall = ESPNClient.getTeamRecord(awayCompetitor);
+
             String homeRecord = ESPNClient.getLocationRecord(
                     homeCompetitor, "home");
             String awayRecord = ESPNClient.getLocationRecord(
                     awayCompetitor, "road");
 
-            double overall1 = Predictor.getWinPercentage(record1);
-            double overall2 = Predictor.getWinPercentage(record2);
-
-            double homePercentage = Predictor.getWinPercentage(homeRecord);
-            double awayPercentage = Predictor.getWinPercentage(awayRecord);
-
-            double adjustedHome = homePercentage + 0.05;
-            double adjustedAway = awayPercentage;
+            double homeScore = Predictor.getPredictionScore(
+                    homeOverall, homeRecord, true);
+            double awayScore = Predictor.getPredictionScore(
+                    awayOverall, awayRecord, false);
 
             String winner = Predictor.predictWinner(
-                    homeTeam, adjustedHome, awayTeam, adjustedAway);
+                    homeTeam, homeScore, awayTeam, awayScore);
 
             System.out.println("\nTeam Statistics");
             System.out.printf("%s: %s (%.1f%% overall)%n",
-                    team1, record1, overall1 * 100);
+                    homeTeam, homeOverall,
+                    Predictor.getWinPercentage(homeOverall) * 100);
             System.out.printf("%s: %s (%.1f%% overall)%n",
-                    team2, record2, overall2 * 100);
+                    awayTeam, awayOverall,
+                    Predictor.getWinPercentage(awayOverall) * 100);
 
             System.out.println("\nHome and Away Records");
             System.out.printf("%s home record: %s%n",
@@ -104,11 +99,11 @@ public class Main {
             System.out.printf("%s road record: %s%n",
                     awayTeam, awayRecord);
 
-            System.out.println("\nAdjusted Win Percentages");
+            System.out.println("\nPrediction Scores");
             System.out.printf("%s: %.1f%%%n",
-                    homeTeam, adjustedHome * 100);
+                    homeTeam, homeScore * 100);
             System.out.printf("%s: %.1f%%%n",
-                    awayTeam, adjustedAway * 100);
+                    awayTeam, awayScore * 100);
 
             System.out.println("\nPredicted Winner: " + winner);
 
@@ -116,9 +111,8 @@ public class Main {
             System.out.println("Could not retrieve games from ESPN.");
         } catch (java.util.InputMismatchException e) {
             System.out.println("Please enter a valid number.");
+        } finally {
+            scanner.close();
         }
-
-        scanner.close();
     }
 }
-
