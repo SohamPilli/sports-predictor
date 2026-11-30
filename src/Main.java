@@ -50,6 +50,11 @@ public class Main {
                     .get(0).getAsJsonObject()
                     .getAsJsonArray("competitors");
 
+            if (competitors.size() != 2) {
+                System.out.println("Invalid matchup data from ESPN.");
+                return;
+            }
+
             JsonObject competitor1 = competitors.get(0).getAsJsonObject();
             JsonObject competitor2 = competitors.get(1).getAsJsonObject();
 
@@ -77,6 +82,32 @@ public class Main {
             String awayRecord = ESPNClient.getLocationRecord(
                     awayCompetitor, "road");
 
+            System.out.println("\nTeam Statistics");
+            displayRecord(homeTeam, homeOverall, "overall");
+            displayRecord(awayTeam, awayOverall, "overall");
+
+            System.out.println("\nHome and Away Records");
+            displayRecord(homeTeam, homeRecord, "home");
+            displayRecord(awayTeam, awayRecord, "road");
+
+            if (homeOverall == null || awayOverall == null) {
+                System.out.println("\nPrediction unavailable.");
+                System.out.println("Overall team records are missing.");
+                return;
+            }
+
+            if (homeRecord == null) {
+                homeRecord = homeOverall;
+                System.out.println("\nHome record unavailable. "
+                        + "Using overall record instead.");
+            }
+
+            if (awayRecord == null) {
+                awayRecord = awayOverall;
+                System.out.println("\nRoad record unavailable. "
+                        + "Using overall record instead.");
+            }
+
             double homeScore = Predictor.getPredictionScore(
                     homeOverall, homeRecord, true);
             double awayScore = Predictor.getPredictionScore(
@@ -84,20 +115,6 @@ public class Main {
 
             String winner = Predictor.predictWinner(
                     homeTeam, homeScore, awayTeam, awayScore);
-
-            System.out.println("\nTeam Statistics");
-            System.out.printf("%s: %s (%.1f%% overall)%n",
-                    homeTeam, homeOverall,
-                    Predictor.getWinPercentage(homeOverall) * 100);
-            System.out.printf("%s: %s (%.1f%% overall)%n",
-                    awayTeam, awayOverall,
-                    Predictor.getWinPercentage(awayOverall) * 100);
-
-            System.out.println("\nHome and Away Records");
-            System.out.printf("%s home record: %s%n",
-                    homeTeam, homeRecord);
-            System.out.printf("%s road record: %s%n",
-                    awayTeam, awayRecord);
 
             System.out.println("\nPrediction Scores");
             System.out.printf("%s: %.1f%%%n",
@@ -111,8 +128,23 @@ public class Main {
             System.out.println("Could not retrieve games from ESPN.");
         } catch (java.util.InputMismatchException e) {
             System.out.println("Please enter a valid number.");
+        } catch (RuntimeException e) {
+            System.out.println("ESPN returned incomplete or invalid game data.");
         } finally {
             scanner.close();
         }
+    }
+
+    /**
+     * Displays a team's record or indicates that it is unavailable.
+     *
+     * @param team the team's name
+     * @param record the team's record
+     * @param recordType the type of record
+     */
+    private static void displayRecord(String team, String record,
+            String recordType) {
+        System.out.println(team + " " + recordType + " record: "
+                + (record == null ? "Unavailable" : record));
     }
 }

@@ -1,6 +1,8 @@
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -21,7 +23,7 @@ public class ESPNClient {
      * Gets the games listed on the ESPN scoreboard.
      *
      * @return an array containing the games
-     * @throws IOException if the request fails
+     * @throws IOException if the request or response is invalid
      * @throws InterruptedException if the request is interrupted
      */
     public static JsonArray getGames() throws IOException, InterruptedException {
@@ -40,17 +42,32 @@ public class ESPNClient {
                     + response.statusCode());
         }
 
-        JsonObject data = JsonParser.parseString(response.body())
-                .getAsJsonObject();
+        try {
+            JsonElement element = JsonParser.parseString(response.body());
 
-        return data.getAsJsonArray("events");
+            if (!element.isJsonObject()) {
+                throw new IOException("Invalid ESPN response.");
+            }
+
+            JsonObject data = element.getAsJsonObject();
+            JsonElement events = data.get("events");
+
+            if (events == null || !events.isJsonArray()) {
+                throw new IOException("Game data is missing from ESPN.");
+            }
+
+            return events.getAsJsonArray();
+
+        } catch (JsonParseException e) {
+            throw new IOException("Could not read ESPN response.", e);
+        }
     }
 
     /**
      * Gets a team's overall record.
      *
      * @param competitor the team's ESPN data
-     * @return the team's overall record
+     * @return the team's overall record or null if unavailable
      */
     public static String getTeamRecord(JsonObject competitor) {
         return getLocationRecord(competitor, "total");
@@ -61,20 +78,40 @@ public class ESPNClient {
      *
      * @param competitor the team's ESPN data
      * @param recordType the type of record to retrieve
-     * @return the team's home or away record
+     * @return the team's record or null if unavailable
      */
     public static String getLocationRecord(JsonObject competitor,
             String recordType) {
+
+        if (competitor == null || !competitor.has("records")
+                || !competitor.get("records").isJsonArray()) {
+            return null;
+        }
+
         JsonArray records = competitor.getAsJsonArray("records");
 
         for (int i = 0; i < records.size(); i++) {
-            JsonObject record = records.get(i).getAsJsonObject();
+            JsonElement element = records.get(i);
 
-            if (record.get("type").getAsString().equals(recordType)) {
-                return record.get("summary").getAsString();
+            if (!element.isJsonObject()) {
+                continue;
+            }
+
+            JsonObject record = element.getAsJsonObject();
+
+            if (record.has("type") && record.has("summary")
+                    && !record.get("type").isJsonNull()
+                    && !record.get("summary").isJsonNull()
+                    && record.get("type").getAsString().equals(recordType)) {
+
+                String summary = record.get("summary").getAsString();
+
+                if (summary.matches("\\d+-\\d+")) {
+                    return summary;
+                }
             }
         }
 
-        return "0-0";
+        return null;
     }
 }
