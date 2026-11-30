@@ -59,9 +59,11 @@ public class Main {
             System.out.println("\nThanks for using Sports Predictor!");
 
         } catch (IOException | InterruptedException e) {
-            System.out.println("Could not retrieve games from ESPN.");
+            System.out.println(
+                    "Could not retrieve games or team schedules from ESPN.");
         } catch (RuntimeException e) {
-            System.out.println("ESPN returned incomplete or invalid game data.");
+            System.out.println(
+                    "ESPN returned incomplete or invalid game data.");
         } finally {
             scanner.close();
         }
@@ -71,8 +73,12 @@ public class Main {
      * Predicts the winner of a selected game.
      *
      * @param selectedGame the selected ESPN game
+     * @throws IOException if team schedule data cannot be retrieved
+     * @throws InterruptedException if the request is interrupted
      */
-    private static void predictGame(JsonObject selectedGame) {
+    private static void predictGame(JsonObject selectedGame)
+            throws IOException, InterruptedException {
+
         JsonArray competitors = selectedGame
                 .getAsJsonArray("competitions")
                 .get(0).getAsJsonObject()
@@ -136,10 +142,20 @@ public class Main {
                     + "Using overall record instead.");
         }
 
+        String homeTeamId = homeCompetitor.get("id").getAsString();
+        String awayTeamId = awayCompetitor.get("id").getAsString();
+
+        String homeRecent = ESPNClient.getRecentRecord(homeTeamId);
+        String awayRecent = ESPNClient.getRecentRecord(awayTeamId);
+
+        System.out.println("\nRecent Performance");
+        displayRecord(homeTeam, homeRecent, "last five games");
+        displayRecord(awayTeam, awayRecent, "last five games");
+
         double homeScore = Predictor.getPredictionScore(
-                homeOverall, homeRecord, true);
+                homeOverall, homeRecord, homeRecent, true);
         double awayScore = Predictor.getPredictionScore(
-                awayOverall, awayRecord, false);
+                awayOverall, awayRecord, awayRecent, false);
 
         String winner = Predictor.predictWinner(
                 homeTeam, homeScore, awayTeam, awayScore);
@@ -162,7 +178,7 @@ public class Main {
      */
     private static void displayRecord(String team, String record,
             String recordType) {
-        System.out.println(team + " " + recordType + " record: "
+        System.out.println(team + " " + recordType + ": "
                 + (record == null ? "Unavailable" : record));
     }
 }

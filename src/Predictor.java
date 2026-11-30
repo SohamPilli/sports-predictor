@@ -1,6 +1,6 @@
 /**
- * Predicts NBA game winners using overall and location-specific
- * team win percentages.
+ * Predicts NBA game winners using overall, location-specific,
+ * and recent team performance.
  *
  * @author Soham Pilli
  * @version 1.0
@@ -31,21 +31,26 @@ public class Predictor {
     }
 
     /**
-     * Calculates a prediction score using overall and location records.
+     * Calculates a prediction score using overall, location,
+     * and recent records.
      *
      * @param overallRecord the team's overall record
      * @param locationRecord the team's home or road record
+     * @param recentRecord the team's last five games record
      * @param isHome whether the team is playing at home
      * @return the team's prediction score
      */
     public static double getPredictionScore(String overallRecord,
-            String locationRecord, boolean isHome) {
+            String locationRecord, String recentRecord, boolean isHome) {
 
         double overallPercentage = getWinPercentage(overallRecord);
         double locationPercentage = getWinPercentage(locationRecord);
+        double recentPercentage = recentRecord == null
+                ? overallPercentage : getWinPercentage(recentRecord);
 
-        double score = (overallPercentage * 0.70)
-                + (locationPercentage * 0.30);
+        double score = (overallPercentage * 0.60)
+                + (locationPercentage * 0.25)
+                + (recentPercentage * 0.15);
 
         if (isHome) {
             score += 0.05;

@@ -8,6 +8,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.Comparator;
 
 /**
  * Retrieves NBA game data from the ESPN API.
@@ -18,6 +20,9 @@ import java.net.http.HttpResponse;
 public class ESPNClient {
     private static final String SCOREBOARD_URL =
             "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
+
+    private static final String TEAM_URL =
+            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/";
 
     /**
      * Gets the games listed on the ESPN scoreboard.
@@ -113,5 +118,120 @@ public class ESPNClient {
         }
 
         return null;
+    }
+
+    /**
+     * Gets a team's record across its last five completed games.
+     *
+     * @param teamId the team's ESPN ID
+     * @return the recent wins and losses, or null if unavailable
+     * @throws IOException if the request or response is invalid
+     * @throws InterruptedException if the request is interrupted
+     */
+    public static String getRecentRecord(String teamId)
+            throws IOException, InterruptedException {
+
+        if (teamId == null || !teamId.matches("\\d+")) {
+            return null;
+        }
+
+        String scheduleUrl = TEAM_URL + teamId + "/schedule";
+
+        HttpClient client = HttpClient.newHttpClient();
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(scheduleUrl))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(
+                request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() != 200) {
+            throw new IOException("ESPN schedule request failed.");
+        }
+
+        try {
+            JsonObject data = JsonParser.parseString(response.body())
+                    .getAsJsonObject();
+
+            if (!data.has("events")
+                    || !data.get("events").isJsonArray()) {
+                return null;
+            }
+
+            JsonArray events = data.getAsJsonArray("events");
+            ArrayList<JsonObject> completedGames = new ArrayList<>();
+
+            for (int i = 0; i < events.size(); i++) {
+                JsonObject game = events.get(i).getAsJsonObject();
+
+                if (game.has("date") && game.has("competitions")) {
+                    JsonArray competitions = game
+                            .getAsJsonArray("competitions");
+
+                    if (competitions.size() > 0) {
+                        JsonArray competitors = competitions.get(0)
+                                .getAsJsonObject()
+                                .getAsJsonArray("competitors");
+
+                        for (int j = 0; j < competitors.size(); j++) {
+                            JsonObject competitor = competitors.get(j)
+                                    .getAsJsonObject();
+
+                            if (competitor.has("id")
+                                    && competitor.get("id").getAsString()
+                                            .equals(teamId)
+                                    && competitor.has("winner")
+                                    && !competitor.get("winner").isJsonNull()) {
+                                completedGames.add(game);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            completedGames.sort(Comparator.comparing(
+                    game -> game.get("date").getAsString()));
+
+            int wins = 0;
+            int losses = 0;
+            int gamesCounted = 0;
+
+            for (int i = completedGames.size() - 1;
+                    i >= 0 && gamesCounted < 5; i--) {
+
+                JsonArray competitors = completedGames.get(i)
+                        .getAsJsonArray("competitions")
+                        .get(0).getAsJsonObject()
+                        .getAsJsonArray("competitors");
+
+                for (int j = 0; j < competitors.size(); j++) {
+                    JsonObject competitor = competitors.get(j)
+                            .getAsJsonObject();
+
+                    if (competitor.get("id").getAsString().equals(teamId)) {
+                        if (competitor.get("winner").getAsBoolean()) {
+                            wins++;
+                        } else {
+                            losses++;
+                        }
+
+                        gamesCounted++;
+                        break;
+                    }
+                }
+            }
+
+            if (gamesCounted == 0) {
+                return null;
+            }
+
+            return wins + "-" + losses;
+
+        } catch (JsonParseException | IllegalStateException e) {
+            throw new IOException("Could not read ESPN schedule.", e);
+        }
     }
 }
