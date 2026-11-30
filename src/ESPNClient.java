@@ -46,5 +46,17 @@ public class ESPNClient {
 
         return data.getAsJsonArray("events");
     }
+	public static String getTeamRecord(JsonObject competitor) {
+    		JsonArray records = competitor.getAsJsonArray("records");
+
+    		for (int i = 0; i < records.size(); i++) {
+        		JsonObject record = records.get(i).getAsJsonObject();
+
+        		if (record.get("type").getAsString().equals("total")) {
+            			return record.get("summary").getAsString();
+        		}
+    		}
+    		return "0-0";
+	}	
 }
 

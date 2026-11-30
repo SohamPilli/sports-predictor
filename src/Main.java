@@ -53,20 +53,30 @@ public class Main {
                     .get(0).getAsJsonObject()
                     .getAsJsonArray("competitors");
 
-            System.out.println("\nSelected Matchup");
+            JsonObject competitor1 = competitors.get(0).getAsJsonObject();
+            JsonObject competitor2 = competitors.get(1).getAsJsonObject();
 
-            for (int i = 0; i < competitors.size(); i++) {
-                JsonObject competitor = competitors.get(i)
-                        .getAsJsonObject();
+            String team1 = competitor1.getAsJsonObject("team")
+                    .get("displayName").getAsString();
+            String team2 = competitor2.getAsJsonObject("team")
+                    .get("displayName").getAsString();
 
-                String homeAway = competitor.get("homeAway")
-                        .getAsString();
+            String record1 = ESPNClient.getTeamRecord(competitor1);
+            String record2 = ESPNClient.getTeamRecord(competitor2);
 
-                String teamName = competitor.getAsJsonObject("team")
-                        .get("displayName").getAsString();
+            double percentage1 = Predictor.getWinPercentage(record1);
+            double percentage2 = Predictor.getWinPercentage(record2);
 
-                System.out.println(homeAway + ": " + teamName);
-            }
+            String winner = Predictor.predictWinner(
+                    team1, record1, team2, record2);
+
+            System.out.println("\nTeam Statistics");
+            System.out.printf("%s: %s (%.1f%%)%n",
+                    team1, record1, percentage1 * 100);
+            System.out.printf("%s: %s (%.1f%%)%n",
+                    team2, record2, percentage2 * 100);
+
+            System.out.println("\nPredicted Winner: " + winner);
 
         } catch (IOException | InterruptedException e) {
             System.out.println("Could not retrieve games from ESPN.");
