@@ -67,31 +67,48 @@ public class Main {
             boolean team1IsHome = competitor1.get("homeAway")
                     .getAsString().equals("home");
 
-            boolean team2IsHome = competitor2.get("homeAway")
-                    .getAsString().equals("home");
+            JsonObject homeCompetitor = team1IsHome
+                    ? competitor1 : competitor2;
+            JsonObject awayCompetitor = team1IsHome
+                    ? competitor2 : competitor1;
 
-            double percentage1 = Predictor.getWinPercentage(record1);
-            double percentage2 = Predictor.getWinPercentage(record2);
+            String homeTeam = team1IsHome ? team1 : team2;
+            String awayTeam = team1IsHome ? team2 : team1;
 
-            double adjusted1 = Predictor.getAdjustedPercentage(
-                    record1, team1IsHome);
-            double adjusted2 = Predictor.getAdjustedPercentage(
-                    record2, team2IsHome);
+            String homeRecord = ESPNClient.getLocationRecord(
+                    homeCompetitor, "home");
+            String awayRecord = ESPNClient.getLocationRecord(
+                    awayCompetitor, "road");
+
+            double overall1 = Predictor.getWinPercentage(record1);
+            double overall2 = Predictor.getWinPercentage(record2);
+
+            double homePercentage = Predictor.getWinPercentage(homeRecord);
+            double awayPercentage = Predictor.getWinPercentage(awayRecord);
+
+            double adjustedHome = homePercentage + 0.05;
+            double adjustedAway = awayPercentage;
 
             String winner = Predictor.predictWinner(
-                    team1, adjusted1, team2, adjusted2);
+                    homeTeam, adjustedHome, awayTeam, adjustedAway);
 
             System.out.println("\nTeam Statistics");
-            System.out.printf("%s: %s (%.1f%%)%n",
-                    team1, record1, percentage1 * 100);
-            System.out.printf("%s: %s (%.1f%%)%n",
-                    team2, record2, percentage2 * 100);
+            System.out.printf("%s: %s (%.1f%% overall)%n",
+                    team1, record1, overall1 * 100);
+            System.out.printf("%s: %s (%.1f%% overall)%n",
+                    team2, record2, overall2 * 100);
+
+            System.out.println("\nHome and Away Records");
+            System.out.printf("%s home record: %s%n",
+                    homeTeam, homeRecord);
+            System.out.printf("%s road record: %s%n",
+                    awayTeam, awayRecord);
 
             System.out.println("\nAdjusted Win Percentages");
             System.out.printf("%s: %.1f%%%n",
-                    team1, adjusted1 * 100);
+                    homeTeam, adjustedHome * 100);
             System.out.printf("%s: %.1f%%%n",
-                    team2, adjusted2 * 100);
+                    awayTeam, adjustedAway * 100);
 
             System.out.println("\nPredicted Winner: " + winner);
 

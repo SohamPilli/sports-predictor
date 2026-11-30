@@ -1,4 +1,3 @@
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -46,17 +45,36 @@ public class ESPNClient {
 
         return data.getAsJsonArray("events");
     }
-	public static String getTeamRecord(JsonObject competitor) {
-    		JsonArray records = competitor.getAsJsonArray("records");
 
-    		for (int i = 0; i < records.size(); i++) {
-        		JsonObject record = records.get(i).getAsJsonObject();
+    /**
+     * Gets a team's overall record.
+     *
+     * @param competitor the team's ESPN data
+     * @return the team's overall record
+     */
+    public static String getTeamRecord(JsonObject competitor) {
+        return getLocationRecord(competitor, "total");
+    }
 
-        		if (record.get("type").getAsString().equals("total")) {
-            			return record.get("summary").getAsString();
-        		}
-    		}
-    		return "0-0";
-	}	
+    /**
+     * Gets a team's home or away record.
+     *
+     * @param competitor the team's ESPN data
+     * @param recordType the type of record to retrieve
+     * @return the team's home or away record
+     */
+    public static String getLocationRecord(JsonObject competitor,
+            String recordType) {
+        JsonArray records = competitor.getAsJsonArray("records");
+
+        for (int i = 0; i < records.size(); i++) {
+            JsonObject record = records.get(i).getAsJsonObject();
+
+            if (record.get("type").getAsString().equals(recordType)) {
+                return record.get("summary").getAsString();
+            }
+        }
+
+        return "0-0";
+    }
 }
-
