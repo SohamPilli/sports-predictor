@@ -1,5 +1,7 @@
 
-import java.util.Scanner;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.io.IOException;
 
 /**
  * Main class for the Sports Predictor.
@@ -9,22 +11,27 @@ import java.util.Scanner;
  */
 public class Main {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-
         System.out.println("================================");
         System.out.println("       SPORTS PREDICTOR");
         System.out.println("================================");
 
-        System.out.print("Enter the first team: ");
-        String team1 = scanner.nextLine();
+        try {
+            JsonArray games = ESPNClient.getGames();
 
-        System.out.print("Enter the second team: ");
-        String team2 = scanner.nextLine();
+            System.out.println("\nNBA Games\n");
 
-        System.out.println("\nUpcoming Matchup");
-        System.out.println(team1 + " vs. " + team2);
+            for (int i = 0; i < games.size(); i++) {
+                JsonObject game = games.get(i).getAsJsonObject();
 
-        scanner.close();
+                String matchup = game.get("name").getAsString();
+                String date = game.get("date").getAsString();
+
+                System.out.println((i + 1) + ". " + matchup);
+                System.out.println("   Date: " + date);
+            }
+        } catch (IOException | InterruptedException e) {
+            System.out.println("Could not retrieve games from ESPN.");
+        }
     }
 }
 

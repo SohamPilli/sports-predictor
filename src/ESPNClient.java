@@ -1,0 +1,50 @@
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+/**
+ * Retrieves NBA game data from the ESPN API.
+ *
+ * @author Soham Pilli
+ * @version 1.0
+ */
+public class ESPNClient {
+    private static final String SCOREBOARD_URL =
+            "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
+
+    /**
+     * Gets the games listed on the ESPN scoreboard.
+     *
+     * @return an array containing the games
+     * @throws IOException if the request fails
+     * @throws InterruptedException if the request is interrupted
+     */
+    public static JsonArray getGames() throws IOException, InterruptedException {
+        HttpClient client = HttpClient.newHttpClient();
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(SCOREBOARD_URL))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(
+                request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() != 200) {
+            throw new IOException("ESPN API returned status "
+                    + response.statusCode());
+        }
+
+        JsonObject data = JsonParser.parseString(response.body())
+                .getAsJsonObject();
+
+        return data.getAsJsonArray("events");
+    }
+}
+
